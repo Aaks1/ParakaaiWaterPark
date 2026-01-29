@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Swimming Pool Toy Collector</title>
+  <style>
+    body {
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      background: #f0f8ff;
+    }
+    .nav-bar {
+      background: #2c3e50;
+      padding: 15px 0;
+      margin-bottom: 10px;
+    }
+    .nav-bar a {
+      color: white;
+      text-decoration: none;
+      padding: 10px 20px;
+      margin: 0 10px;
+    }
+    .nav-bar a.active {
+      background: #3498db;
+    }
+    canvas {
+      margin: 10px auto;
+      background: url('Assets/Background.jpg') no-repeat center center;
+      background-size: cover;
+      border: 2px solid #222;
+    }
+    #score, #timer {
+      font-size: 24px;
+      margin: 5px;
+      color: #2c3e50;
+    }
+    #instructions {
+      margin: 10px auto;
+      padding: 10px;
+      background: white;
+      max-width: 600px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 0 5px;
+      cursor: pointer;
+    }
+    #timeSelect {
+      padding: 8px;
+      margin: 0 10px;
+    }
+    #volumeControl {
+      width: 150px;
+      margin: 0 10px;
+    }
+    #gameOverModal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.modal-content {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  max-width: 400px;
+  width: 80%;
+  font-size: 20px;
+}
+.modal-content h2 {
+  color: #3498db;
+}
+.modal-content button {
+  background-color: #3498db;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  font-size: 18px;
+  margin-top: 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.modal-content button:hover {
+  background-color: #2980b9;
+}
+
+  </style>
+</head>
+<body>
+  <div class="nav-bar">
+    <a href="index.html">Home</a>
+    <a href="game.html" class="active">Game</a>
+  <a class="nav-link" href="Assets/Game.pdf" target="_blank">
+                            <i class="fas fa-file-alt me-1"></i> Document Web
+                        </a>
+  </div>
+
+  <div id="instructions">
+    <b>How to Play:</b><br>
+    🏊 Move with Arrow keys or WASD to swim around<br>
+    🎯 Press SPACE near toys to collect them<br>
+    ⏱️ Collect as many toys as possible before time runs out!
+  </div>
+
+  <canvas id="gameCanvas" width="1024" height="768"></canvas>
+  <div id="score">Score: 0</div>
+  <div id="timer">Time: 60s</div>
+  <div id="gameOverModal" style="display:none;">
+  <div class="modal-content">
+    <h2>🎉 Game Over!</h2>
+    <p id="finalScoreText">Final Score: 0 toys collected</p>
+    <button onclick="closeGameOverModal()">Close</button>
+  </div>
+</div>
+
+  <div>
+    <button id="startBtn">Start Game</button>
+    <button id="restartBtn" style="display: none;">Restart Game</button>
+    <select id="timeSelect">
+      <option value="60">1 Minute</option>
+      <option value="120">2 Minutes</option>
+    </select>
+    <input type="range" id="volumeControl" min="0" max="1" step="0.1" value="0.5">
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreDisplay = document.getElementById('score');
+    const timerDisplay = document.getElementById('timer');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const volumeControl = document.getElementById('volumeControl');
+    const timeSelect = document.getElementById('timeSelect');
+
+    let timeLeft;
+    let gameInterval;
+    let timerInterval;
+    let toySpawnTimeout;
+    let gameActive = false;
+    let toys = [];
+    const MAX_TOYS = 5;
+
+    const character = {
+      x: canvas.width / 2,
+      y: canvas.height - 120,
+      width: 100,
+      height: 100,
+      speed: 7,
+      dx: 0,
+      dy: 0,
+      score: 0,
+      facingLeft: false,
+      image: new Image()
+    };
+    character.image.src = 'Assets/Char2.png';
+
+    const sounds = {
+      startGame: new Audio('Assets/happy.mp3'),
+      endGame: new Audio('Assets/end.mp3'),
+      happy: new Audio('Assets/Start.mp3'),
+      sad: new Audio('Assets/fail2.mp3')
+    };
+
+    volumeControl.addEventListener('input', () => {
+      const volume = volumeControl.value;
+      Object.values(sounds).forEach(sound => sound.volume = volume);
+    });
+
+    function resetGame() {
+      character.x = canvas.width / 2;
+      character.y = canvas.height - 120;
+      character.score = 0;
+      character.facingLeft = false;
+      scoreDisplay.textContent = 'Score: 0';
+      timeLeft = parseInt(timeSelect.value);
+      timerDisplay.textContent = 'Time: ' + timeLeft + 's';
+      timerDisplay.style.color = '#2c3e50';
+      toys = [];
+    }
+
+    function startGame() {
+      resetGame();
+      gameActive = true;
+      sounds.startGame.play().catch(console.log);
+      clearInterval(gameInterval);
+      clearInterval(timerInterval);
+      clearTimeout(toySpawnTimeout);
+      gameInterval = setInterval(updateGame, 1000 / 60);
+      timerInterval = setInterval(updateTimer, 1000);
+      spawnToy();
+      startBtn.style.display = 'none';
+      restartBtn.style.display = 'inline';//game logic for W3school
+    }
+
+    function endGame() {
+      clearInterval(gameInterval);
+      clearInterval(timerInterval);
+      clearTimeout(toySpawnTimeout);
+      gameActive = false;
+      sounds.endGame.play().catch(console.log);
+      
+      const finalScore = character.score;
+      document.getElementById('finalScoreText').textContent = `Final Score: ${finalScore} toys collected`;
+     document.getElementById('gameOverModal').style.display = 'flex';
+
+      
+      
+      startBtn.style.display = 'inline';
+      restartBtn.style.display = 'none';
+    }
+     function closeGameOverModal() {
+      document.getElementById('gameOverModal').style.display = 'none';
+        }
+
+    
+
+    function updateTimer() {
+      timeLeft--;
+      timerDisplay.textContent = 'Time: ' + timeLeft + 's';
+      if (timeLeft <= 10) {
+        timerDisplay.style.color = '#FF5252';
+      }
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+
+    function updateGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      character.x += character.dx;
+      character.y += character.dy;
+      
+      character.x = Math.max(10, Math.min(canvas.width - character.width - 10, character.x));
+      character.y = Math.max(10, Math.min(canvas.height - character.height - 10, character.y));
+      
+      ctx.save();
+      if (character.facingLeft) {
+        ctx.scale(-1, 1);
+        ctx.drawImage(
+          character.image,
+          -character.x - character.width,
+          character.y,
+          character.width,
+          character.height
+        );
+      } else {
+        ctx.drawImage(
+          character.image,
+          character.x,
+          character.y,
+          character.width,
+          character.height
+        );
+      }
+      ctx.restore();
+      
+      updateToys();
+    }
+
+    function updateToys() {
+      const activeToys = toys.filter(toy => toy.visible && toy.state !== 'sinking').length;
+      
+      toys.forEach((toy) => {
+        if (!toy.visible) return;
+
+        switch(toy.state) {
+          case 'entering':
+            const dx = toy.targetX - toy.x;
+            const dy = toy.targetY - toy.y;
+            const distance = Math.sqrt(dx * dx + dy * dy); // game logic taken from "https://openai.com/chatgpt/overview/"
+            
+            if (distance > 5) {
+              toy.x += (dx / distance) * 5;
+              toy.y += (dy / distance) * 5;
+            } else {
+              toy.state = 'floating';
+              toy.stateStartTime = Date.now();
+            }
+            break;
+
+          case 'floating':
+            if (Date.now() - toy.stateStartTime > 5000) {
+              toy.state = 'sinking';
+              toy.stateStartTime = Date.now();
+            }
+            break;
+
+          case 'sinking':
+            const sinkProgress = (Date.now() - toy.stateStartTime) / 5000;
+            toy.radius = toy.initialRadius * (1 - sinkProgress);
+            toy.opacity = 1 - sinkProgress;
+            
+            if (sinkProgress >= 1) {
+              toy.visible = false;
+              setTimeout(() => spawnToy(), 1000);
+            }
+            break;
+        }
+
+        if (toy.visible) {
+          ctx.globalAlpha = toy.opacity;
+          ctx.beginPath();
+          const gradient = ctx.createRadialGradient(
+            toy.x, toy.y, 0,
+            toy.x, toy.y, toy.radius
+          );
+          gradient.addColorStop(0, 'white');
+          gradient.addColorStop(1, toy.color);
+          ctx.fillStyle = gradient;
+          ctx.arc(toy.x, toy.y, toy.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      });
+    }
+
+    function spawnToy() {
+      if (!gameActive) return;
+
+      const activeToys = toys.filter(toy => toy.visible && toy.state !== 'sinking').length;
+      
+      if (activeToys >= MAX_TOYS) {
+        toySpawnTimeout = setTimeout(spawnToy, 1000);
+        return;
+      }
+
+      const colors = ['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF'];
+      const toy = {
+        x: Math.random() * canvas.width,
+        y: 0,
+        targetX: Math.random() * (canvas.width - 40) + 20,
+        targetY: Math.random() * (canvas.height - 40) + 20,
+        radius: 20,
+        initialRadius: 20,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        opacity: 1,
+        visible: true,
+        state: 'entering',
+        stateStartTime: Date.now()
+      };
+      
+      toys.push(toy);
+      toys = toys.filter(toy => toy.visible);
+      
+      toySpawnTimeout = setTimeout(spawnToy, Math.random() * 2000 + 1000);
+    }
+
+    function collectToy() {
+      let collected = false;
+      let attemptedCollection = false;
+
+      toys.forEach(toy => {
+        if (!toy.visible || toy.state === 'sinking') return;
+        
+        const dx = character.x + character.width/2 - toy.x;//logic from website www.w3schools.com
+        const dy = character.y + character.height/2 - toy.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        if (distance < toy.radius + 40) {
+          attemptedCollection = true;
+          
+          if (distance < toy.radius + 25) {
+            toy.visible = false;
+            character.score++;
+            collected = true;
+            scoreDisplay.textContent = 'Score: ' + character.score;
+            sounds.happy.play().catch(console.log);
+            setTimeout(() => spawnToy(), 1000);
+          }
+        }
+      });
+      
+      if (!collected) {
+        sounds.sad.play().catch(console.log);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!gameActive) return;
+      
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'w':
+          character.dy = -character.speed;
+          break;
+        case 'ArrowDown':
+        case 's':
+          character.dy = character.speed;
+          break;
+        case 'ArrowLeft':
+        case 'a':
+          character.dx = -character.speed;
+          character.facingLeft = true;
+          break;
+        case 'ArrowRight':
+        case 'd':
+          character.dx = character.speed;
+          character.facingLeft = false;
+          break;
+        case ' ':
+          collectToy();
+          break;
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (!gameActive) return;
+      
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'w':
+        case 'ArrowDown':
+        case 's':
+          character.dy = 0;
+          break;
+        case 'ArrowLeft':
+        case 'a':
+        case 'ArrowRight':
+        case 'd':
+          character.dx = 0;
+          break;
+      }
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>

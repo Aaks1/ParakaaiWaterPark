@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<areas>
+    <area id="area1">
+        <name>Main Pool</name>
+        <capacity>5</capacity>
+        <price>200</price>
+        <booked>false</booked>
+        <image>main pool.jpg</image>
+        <description>Our spacious main pool area perfect for large groups and events.</description>
+    </area>
+    <area id="area2">
+        <name>Wave Pool</name>
+        <capacity>10</capacity>
+        <price>180</price>
+        <booked>false</booked>
+        <image>wave pool.jpg</image>
+        <description>Experience the thrill of ocean-like waves in our wave pool.</description>
+    </area>
+    <area id="area3">
+        <name>Water Slides</name>
+        <capacity>20</capacity>
+        <price>150</price>
+        <booked>false</booked>
+        <image>water slides.jpg</image>
+        <description>Multiple exciting water slides for thrill-seekers.</description>
+    </area>
+    <area id="area4">
+        <name>Kids Zone</name>
+        <capacity>5</capacity>
+        <price>120</price>
+        <booked>false</booked>
+        <image>kids zone.jpg</image>
+        <description>Safe and fun area designed specifically for children.</description>
+    </area>
+    <area id="area5">
+        <name>Family Area</name>
+        <capacity>5</capacity>
+        <price>160</price>
+        <booked>false</booked>
+        <image>family area.jpg</image>
+        <description>Perfect space for families with various activities.</description>
+    </area>
+    <area id="area6">
+        <name>Relaxation Pool</name>
+        <capacity>20</capacity>
+        <price>100</price>
+        <booked>false</booked>
+        <image>relaxation pool.jpg</image>
+        <description>Peaceful pool area for relaxation and unwinding.</description>
+    </area>
+    <area id="area7">
+        <name>Sports Pool</name>
+        <capacity>50</capacity>
+        <price>140</price>
+        <booked>false</booked>
+        <image>sports pool.jpg</image>
+        <description>Pool designed for water sports and activities.</description>
+    </area>
+    <area id="area8">
+        <name>Party Zone</name>
+        <capacity>50</capacity>
+        <price>190</price>
+        <booked>false</booked>
+        <image>party zone.jpg</image>
+        <description>Dedicated area for parties and celebrations.</description>
+    </area>
+    <area id="area9">
+        <name>Toddler Pool</name>
+        <capacity>5</capacity> 
+        <price>80</price>
+        <booked>false</booked>
+        <image>toddler pool.jpg</image>
+        <description>Shallow pool area specially designed for toddlers.</description>
+    </area>
+    <area id="area10">
+        <name>Activity Pool</name>
+        <capacity>5</capacity>
+        <price>170</price>
+        <booked>false</booked>
+        <image>activity pool.jpg</image>
+        <description>Pool with various activity stations and features.</description>
+    </area>
+</areas>
